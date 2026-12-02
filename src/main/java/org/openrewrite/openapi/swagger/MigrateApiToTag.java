@@ -172,7 +172,7 @@ public class MigrateApiToTag extends Recipe {
 
                     Expression hiddenAssignment = annoArguments.get("hidden");
                     if (hiddenAssignment != null) {
-                        boolean hidden = Boolean.parseBoolean(hiddenAssignment.printTrimmed());
+                        boolean hidden = Boolean.parseBoolean(hiddenAssignment.printTrimmed(getCursor()));
                         if (hidden) {
                             maybeAddImport(FQN_HIDDEN, false);
                             cd = JavaTemplate.builder("@Hidden")
