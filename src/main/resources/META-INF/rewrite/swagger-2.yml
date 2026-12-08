@@ -69,6 +69,12 @@ tags:
   - swagger
   - openapi
   - jakarta
+preconditions:
+  # Swagger Core 3 is Jakarta-only and not published as `-jakarta` artifacts
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: io.swagger.core.v3
+      artifactId: "*"
+      version: "[3,)"
 recipeList:
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: io.swagger.core.v3
