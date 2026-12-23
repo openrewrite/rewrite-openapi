@@ -48,119 +48,119 @@ public class MigrateApiModelToSchema extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-            new UsesType<>(API_MODEL_FQN, false),
-            new JavaIsoVisitor<ExecutionContext>() {
-                @Override
-                public J.Annotation visitAnnotation(J.Annotation annotation, ExecutionContext ctx) {
-                    if (getCursor().getParent() != null && getCursor().getParent().getValue() instanceof J.ClassDeclaration) {
-                        annotation = super.visitAnnotation(annotation, ctx);
-                        if (API_MODEL_MATCHER.matches(annotation)) {
-                            doAfterVisit(new ChangeAnnotationAttributeName(API_MODEL_FQN, "value", "name").getVisitor());
-                            doAfterVisit(new ChangeType(API_MODEL_FQN, SCHEMA_FQN, true).getVisitor());
+                new UsesType<>(API_MODEL_FQN, false),
+                new JavaIsoVisitor<ExecutionContext>() {
+                    @Override
+                    public J.Annotation visitAnnotation(J.Annotation annotation, ExecutionContext ctx) {
+                        if (getCursor().getParent() != null && getCursor().getParent().getValue() instanceof J.ClassDeclaration) {
+                            annotation = super.visitAnnotation(annotation, ctx);
+                            if (API_MODEL_MATCHER.matches(annotation)) {
+                                doAfterVisit(new ChangeAnnotationAttributeName(API_MODEL_FQN, "value", "name").getVisitor());
+                                doAfterVisit(new ChangeType(API_MODEL_FQN, SCHEMA_FQN, true).getVisitor());
 
-                            Map<String, J.Assignment> annotationAssignments = extractArgumentAssignments(annotation);
-                            J.Assignment positionalValue = positionalValue(annotation);
-                            if (positionalValue != null) {
-                                annotationAssignments.put("value", positionalValue);
-                            }
-                            if (annotationAssignments.containsKey("value")) {
-                                J.Assignment value = annotationAssignments.remove("value");
-                                J.Identifier name = ((J.Identifier) value.getVariable()).withSimpleName("name");
-                                if (name.getType() instanceof JavaType.Method) {
-                                    name = name.withType(((JavaType.Method) name.getType()).withName("name"));
+                                Map<String, J.Assignment> annotationAssignments = extractArgumentAssignments(annotation);
+                                J.Assignment positionalValue = positionalValue(annotation);
+                                if (positionalValue != null) {
+                                    annotationAssignments.put("value", positionalValue);
                                 }
-                                annotationAssignments.put("name", value.withVariable(name));
+                                if (annotationAssignments.containsKey("value")) {
+                                    J.Assignment value = annotationAssignments.remove("value");
+                                    J.Identifier name = ((J.Identifier) value.getVariable()).withSimpleName("name");
+                                    if (name.getType() instanceof JavaType.Method) {
+                                        name = name.withType(((JavaType.Method) name.getType()).withName("name"));
+                                    }
+                                    annotationAssignments.put("name", value.withVariable(name));
+                                }
+
+                                // Handle 'reference' attribute migration
+                                handleReferenceAttribute(annotationAssignments);
+
+                                getCursor().putMessageOnFirstEnclosing(J.ClassDeclaration.class, API_MODEL_FQN, annotationAssignments);
+                            } else if (SCHEMA_MATCHER.matches(annotation)) {
+                                getCursor().putMessageOnFirstEnclosing(J.ClassDeclaration.class, SCHEMA_FQN, "USING SCHEMA ALREADY");
                             }
-
-                            // Handle 'reference' attribute migration
-                            handleReferenceAttribute(annotationAssignments);
-
-                            getCursor().putMessageOnFirstEnclosing(J.ClassDeclaration.class, API_MODEL_FQN, annotationAssignments);
-                        } else if (SCHEMA_MATCHER.matches(annotation)) {
-                            getCursor().putMessageOnFirstEnclosing(J.ClassDeclaration.class, SCHEMA_FQN, "USING SCHEMA ALREADY");
                         }
+
+                        return annotation;
                     }
 
-                    return annotation;
-                }
-
-                private J.@Nullable Assignment positionalValue(J.Annotation annotation) {
-                    List<Expression> arguments = annotation.getArguments();
-                    if (arguments == null || arguments.size() != 1 ||
-                            arguments.get(0) instanceof J.Assignment || arguments.get(0) instanceof J.Empty) {
-                        return null;
-                    }
-                    Expression value = arguments.get(0);
-                    JavaType.Method valueMethod = TypeUtils.findDeclaredMethod(
-                            TypeUtils.asFullyQualified(annotation.getType()), "value", emptyList()).orElse(null);
-                    J.Identifier name = new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(),
-                            "value", valueMethod, null);
-                    return new J.Assignment(Tree.randomId(), value.getPrefix().withWhitespace(" "), Markers.EMPTY, name,
-                            new JLeftPadded<>(Space.SINGLE_SPACE, value.withPrefix(Space.SINGLE_SPACE), Markers.EMPTY),
-                            value.getType());
-                }
-
-                /**
-                 * Handle the 'reference' attribute from @ApiModel.
-                 * - If the value looks like a URL, rename to 'ref'
-                 * - If the value looks like a class name, schedule conversion to 'implementation = ClassName.class'
-                 */
-                private void handleReferenceAttribute(Map<String, J.Assignment> annotationAssignments) {
-                    if (!annotationAssignments.containsKey("reference")) {
-                        return;
-                    }
-
-                    J.Assignment referenceAssignment = annotationAssignments.get("reference");
-                    if (!(referenceAssignment.getAssignment() instanceof J.Literal)) {
-                        return; // Not a string literal, leave as-is (will likely fail compilation anyway)
-                    }
-                    J.Literal literal = (J.Literal) referenceAssignment.getAssignment();
-                    if (literal.getValue() == null) {
-                        return;
-                    }
-                    String referenceValue = literal.getValue().toString();
-                    if (referenceValue.contains("://") || referenceValue.contains("#")) {
-                        // It's a URL - rename 'reference' to 'ref'
-                        // Use SCHEMA_FQN because ChangeType runs before this, converting to @Schema
-                        doAfterVisit(new ChangeAnnotationAttributeName(SCHEMA_FQN, "reference", "ref").getVisitor());
-                    } else {
-                        // It's a class name - schedule a visitor to convert to 'implementation = ClassName.class'
-                        // This runs after ChangeType converts @ApiModel to @Schema
-                        doAfterVisit(typeReferenceVisitor(referenceValue));
-                    }
-                    // Remove from map so it won't be added again during merge
-                    annotationAssignments.remove("reference");
-                }
-
-                @Override
-                public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                    J.ClassDeclaration cd = super.visitClassDeclaration(classDecl, ctx);
-
-                    Map<String, Expression> annotationAssignments = getCursor().getMessage(API_MODEL_FQN);
-                    if (annotationAssignments == null) {
-                        return cd;
-                    }
-
-                    boolean schemaAnnotationAlreadyPresent = getCursor().getMessage(SCHEMA_FQN) != null;
-
-                    List<J.Annotation> newLeading = ListUtils.map(cd.getLeadingAnnotations(), annotation -> {
-                        if (schemaAnnotationAlreadyPresent && API_MODEL_MATCHER.matches(annotation)) {
+                    private J.@Nullable Assignment positionalValue(J.Annotation annotation) {
+                        List<Expression> arguments = annotation.getArguments();
+                        if (arguments == null || arguments.size() != 1 ||
+                                arguments.get(0) instanceof J.Assignment || arguments.get(0) instanceof J.Empty) {
                             return null;
                         }
-                        if (SCHEMA_MATCHER.matches(annotation)) {
-                            AnnotationUtils.extractArgumentAssignedExpressions(annotation).keySet().forEach(annotationAssignments::remove);
-                            if (!annotationAssignments.isEmpty()) {
-                                List<Expression> arguments = ListUtils.concatAll(
-                                        ListUtils.filter(annotation.getArguments(), a -> !(a instanceof J.Empty)),
-                                        new ArrayList<>(annotationAssignments.values()));
-                                return autoFormat(annotation.withArguments(arguments), ctx);
-                            }
+                        Expression value = arguments.get(0);
+                        JavaType.Method valueMethod = TypeUtils.findDeclaredMethod(
+                                TypeUtils.asFullyQualified(annotation.getType()), "value", emptyList()).orElse(null);
+                        J.Identifier name = new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(),
+                                "value", valueMethod, null);
+                        return new J.Assignment(Tree.randomId(), value.getPrefix().withWhitespace(" "), Markers.EMPTY, name,
+                                new JLeftPadded<>(Space.SINGLE_SPACE, value.withPrefix(Space.SINGLE_SPACE), Markers.EMPTY),
+                                value.getType());
+                    }
+
+                    /**
+                     * Handle the 'reference' attribute from @ApiModel.
+                     * - If the value looks like a URL, rename to 'ref'
+                     * - If the value looks like a class name, schedule conversion to 'implementation = ClassName.class'
+                     */
+                    private void handleReferenceAttribute(Map<String, J.Assignment> annotationAssignments) {
+                        if (!annotationAssignments.containsKey("reference")) {
+                            return;
                         }
-                        return annotation;
-                    });
-                    return cd.withLeadingAnnotations(ListUtils.mapFirst(newLeading, annotation -> annotation.withPrefix(Space.EMPTY)));
+
+                        J.Assignment referenceAssignment = annotationAssignments.get("reference");
+                        if (!(referenceAssignment.getAssignment() instanceof J.Literal)) {
+                            return; // Not a string literal, leave as-is (will likely fail compilation anyway)
+                        }
+                        J.Literal literal = (J.Literal) referenceAssignment.getAssignment();
+                        if (literal.getValue() == null) {
+                            return;
+                        }
+                        String referenceValue = literal.getValue().toString();
+                        if (referenceValue.contains("://") || referenceValue.contains("#")) {
+                            // It's a URL - rename 'reference' to 'ref'
+                            // Use SCHEMA_FQN because ChangeType runs before this, converting to @Schema
+                            doAfterVisit(new ChangeAnnotationAttributeName(SCHEMA_FQN, "reference", "ref").getVisitor());
+                        } else {
+                            // It's a class name - schedule a visitor to convert to 'implementation = ClassName.class'
+                            // This runs after ChangeType converts @ApiModel to @Schema
+                            doAfterVisit(typeReferenceVisitor(referenceValue));
+                        }
+                        // Remove from map so it won't be added again during merge
+                        annotationAssignments.remove("reference");
+                    }
+
+                    @Override
+                    public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                        J.ClassDeclaration cd = super.visitClassDeclaration(classDecl, ctx);
+
+                        Map<String, Expression> annotationAssignments = getCursor().getMessage(API_MODEL_FQN);
+                        if (annotationAssignments == null) {
+                            return cd;
+                        }
+
+                        boolean schemaAnnotationAlreadyPresent = getCursor().getMessage(SCHEMA_FQN) != null;
+
+                        List<J.Annotation> newLeading = ListUtils.map(cd.getLeadingAnnotations(), annotation -> {
+                            if (schemaAnnotationAlreadyPresent && API_MODEL_MATCHER.matches(annotation)) {
+                                return null;
+                            }
+                            if (SCHEMA_MATCHER.matches(annotation)) {
+                                AnnotationUtils.extractArgumentAssignedExpressions(annotation).keySet().forEach(annotationAssignments::remove);
+                                if (!annotationAssignments.isEmpty()) {
+                                    List<Expression> arguments = ListUtils.concatAll(
+                                            ListUtils.filter(annotation.getArguments(), a -> !(a instanceof J.Empty)),
+                                            new ArrayList<>(annotationAssignments.values()));
+                                    return autoFormat(annotation.withArguments(arguments), ctx);
+                                }
+                            }
+                            return annotation;
+                        });
+                        return cd.withLeadingAnnotations(ListUtils.mapFirst(newLeading, annotation -> annotation.withPrefix(Space.EMPTY)));
+                    }
                 }
-            }
         );
     }
 

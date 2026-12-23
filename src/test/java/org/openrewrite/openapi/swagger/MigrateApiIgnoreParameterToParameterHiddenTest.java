@@ -29,113 +29,113 @@ class MigrateApiIgnoreParameterToParameterHiddenTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new MigrateApiIgnoreParameterToParameterHidden())
-          .parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "swagger-annotations-2")
-            .dependsOn(
-              //language=java
-              """
-                package springfox.documentation.annotations;
-                import java.lang.annotation.ElementType;
-                import java.lang.annotation.Target;
-                @Target({ElementType.PARAMETER, ElementType.METHOD, ElementType.TYPE, ElementType.FIELD, ElementType.ANNOTATION_TYPE})
-                public @interface ApiIgnore {
-                    String value() default "";
-                }
-                """
-            )
-          );
+                .parser(JavaParser.fromJavaVersion()
+                        .classpathFromResources(new InMemoryExecutionContext(), "swagger-annotations-2")
+                        .dependsOn(
+                                //language=java
+                                """
+                                        package springfox.documentation.annotations;
+                                        import java.lang.annotation.ElementType;
+                                        import java.lang.annotation.Target;
+                                        @Target({ElementType.PARAMETER, ElementType.METHOD, ElementType.TYPE, ElementType.FIELD, ElementType.ANNOTATION_TYPE})
+                                        public @interface ApiIgnore {
+                                            String value() default "";
+                                        }
+                                        """
+                        )
+                );
     }
 
     @DocumentExample
     @Test
     void replacesApiIgnoreOnParameter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import springfox.documentation.annotations.ApiIgnore;
+                //language=java
+                java(
+                        """
+                                import springfox.documentation.annotations.ApiIgnore;
 
-              import java.security.Principal;
+                                import java.security.Principal;
 
-              class Example {
-                  void handler(@ApiIgnore Principal principal) {
-                  }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.Parameter;
+                                class Example {
+                                    void handler(@ApiIgnore Principal principal) {
+                                    }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.Parameter;
 
-              import java.security.Principal;
+                                import java.security.Principal;
 
-              class Example {
-                  void handler(@Parameter(hidden = true) Principal principal) {
-                  }
-              }
-              """
-          )
+                                class Example {
+                                    void handler(@Parameter(hidden = true) Principal principal) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leavesApiIgnoreOnMethodAlone() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import springfox.documentation.annotations.ApiIgnore;
+                //language=java
+                java(
+                        """
+                                import springfox.documentation.annotations.ApiIgnore;
 
-              class Example {
-                  @ApiIgnore
-                  void method() {
-                  }
-              }
-              """
-          )
+                                class Example {
+                                    @ApiIgnore
+                                    void method() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leavesApiIgnoreOnClassAlone() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import springfox.documentation.annotations.ApiIgnore;
+                //language=java
+                java(
+                        """
+                                import springfox.documentation.annotations.ApiIgnore;
 
-              @ApiIgnore
-              class Example {
-              }
-              """
-          )
+                                @ApiIgnore
+                                class Example {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void onlyTouchesMatchingParameter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import springfox.documentation.annotations.ApiIgnore;
+                //language=java
+                java(
+                        """
+                                import springfox.documentation.annotations.ApiIgnore;
 
-              import java.security.Principal;
+                                import java.security.Principal;
 
-              class Example {
-                  void handler(String pathVar, @ApiIgnore Principal principal, String body) {
-                  }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.Parameter;
+                                class Example {
+                                    void handler(String pathVar, @ApiIgnore Principal principal, String body) {
+                                    }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.Parameter;
 
-              import java.security.Principal;
+                                import java.security.Principal;
 
-              class Example {
-                  void handler(String pathVar, @Parameter(hidden = true) Principal principal, String body) {
-                  }
-              }
-              """
-          )
+                                class Example {
+                                    void handler(String pathVar, @Parameter(hidden = true) Principal principal, String body) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

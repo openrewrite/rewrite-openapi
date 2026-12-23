@@ -28,210 +28,210 @@ class MigrateApiModelToSchemaTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new MigrateApiModelToSchema())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "swagger-annotations-1", "swagger-annotations-2"));
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "swagger-annotations-1", "swagger-annotations-2"));
     }
 
     @DocumentExample
     @Test
     void shouldChangeApiModelWithSchema() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.annotations.ApiModel;
-              import io.swagger.annotations.ApiModelProperty;
+                //language=java
+                java(
+                        """
+                                import io.swagger.annotations.ApiModel;
+                                import io.swagger.annotations.ApiModelProperty;
 
-              @ApiModel(value="ApiModelExampleValue", description="ApiModelExampleDescription")
-              class Example {
-                @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
-                private String example;
-              }
-              """,
-            """
-              import io.swagger.annotations.ApiModelProperty;
-              import io.swagger.v3.oas.annotations.media.Schema;
+                                @ApiModel(value="ApiModelExampleValue", description="ApiModelExampleDescription")
+                                class Example {
+                                  @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
+                                  private String example;
+                                }
+                                """,
+                        """
+                                import io.swagger.annotations.ApiModelProperty;
+                                import io.swagger.v3.oas.annotations.media.Schema;
 
-              @Schema(name="ApiModelExampleValue", description="ApiModelExampleDescription")
-              class Example {
-                @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
-                private String example;
-              }
-              """
-          )
+                                @Schema(name="ApiModelExampleValue", description="ApiModelExampleDescription")
+                                class Example {
+                                  @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
+                                  private String example;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shouldMergeWithExistingAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.annotations.ApiModel;
-              import io.swagger.annotations.ApiModelProperty;
+                //language=java
+                java(
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.annotations.ApiModel;
+                                import io.swagger.annotations.ApiModelProperty;
 
-              @ApiModel(value="ApiModelExampleValue")
-              @Schema(description="ApiModelExampleDescription")
-              class Example {
-                @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
-                private String example;
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.annotations.ApiModelProperty;
+                                @ApiModel(value="ApiModelExampleValue")
+                                @Schema(description="ApiModelExampleDescription")
+                                class Example {
+                                  @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
+                                  private String example;
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.annotations.ApiModelProperty;
 
-              @Schema(description = "ApiModelExampleDescription", name = "ApiModelExampleValue")
-              class Example {
-                @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
-                private String example;
-              }
-              """
-          )
+                                @Schema(description = "ApiModelExampleDescription", name = "ApiModelExampleValue")
+                                class Example {
+                                  @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
+                                  private String example;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shouldMergePositionalValueWithExistingAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.annotations.ApiModel;
+                //language=java
+                java(
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.annotations.ApiModel;
 
-              @ApiModel(/* public name */ "ApiModelExampleValue")
-              @Schema(description="ApiModelExampleDescription")
-              class Example {
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
+                                @ApiModel(/* public name */ "ApiModelExampleValue")
+                                @Schema(description="ApiModelExampleDescription")
+                                class Example {
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
 
-              @Schema(description = "ApiModelExampleDescription", /* public name */ name = "ApiModelExampleValue")
-              class Example {
-              }
-              """
-          )
+                                @Schema(description = "ApiModelExampleDescription", /* public name */ name = "ApiModelExampleValue")
+                                class Example {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shouldMergeIntoExistingAnnotationWithoutArguments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.annotations.ApiModel;
+                //language=java
+                java(
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.annotations.ApiModel;
 
-              @ApiModel("ApiModelExampleValue")
-              @Schema()
-              class Example {
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
+                                @ApiModel("ApiModelExampleValue")
+                                @Schema()
+                                class Example {
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
 
-              @Schema(name = "ApiModelExampleValue")
-              class Example {
-              }
-              """
-          )
+                                @Schema(name = "ApiModelExampleValue")
+                                class Example {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shouldPreferExistingAnnotationValue() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.annotations.ApiModel;
-              import io.swagger.annotations.ApiModelProperty;
+                //language=java
+                java(
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.annotations.ApiModel;
+                                import io.swagger.annotations.ApiModelProperty;
 
-              @ApiModel(value="AnotherApiModelExampleValue", description="AnotherApiModelExampleDescription")
-              @Schema(name="ApiModelExampleValue", description="ApiModelExampleDescription")
-              class Example {
-                @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
-                private String example;
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.annotations.ApiModelProperty;
+                                @ApiModel(value="AnotherApiModelExampleValue", description="AnotherApiModelExampleDescription")
+                                @Schema(name="ApiModelExampleValue", description="ApiModelExampleDescription")
+                                class Example {
+                                  @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
+                                  private String example;
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.annotations.ApiModelProperty;
 
-              @Schema(name="ApiModelExampleValue", description="ApiModelExampleDescription")
-              class Example {
-                @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
-                private String example;
-              }
-              """
-          )
+                                @Schema(name="ApiModelExampleValue", description="ApiModelExampleDescription")
+                                class Example {
+                                  @ApiModelProperty(value = "ApiModelPropertyExampleValue", position = 1)
+                                  private String example;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shouldMigrateUrlReferenceToRef() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.annotations.ApiModel;
+                //language=java
+                java(
+                        """
+                                import io.swagger.annotations.ApiModel;
 
-              @ApiModel(reference = "https://example.com/schemas/MySchema")
-              class RemoteReference {
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
+                                @ApiModel(reference = "https://example.com/schemas/MySchema")
+                                class RemoteReference {
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
 
-              @Schema(ref = "https://example.com/schemas/MySchema")
-              class RemoteReference {
-              }
-              """
-          ),
-          java(
-            """
-              import io.swagger.annotations.ApiModel;
+                                @Schema(ref = "https://example.com/schemas/MySchema")
+                                class RemoteReference {
+                                }
+                                """
+                ),
+                java(
+                        """
+                                import io.swagger.annotations.ApiModel;
 
-              @ApiModel(reference = "#/schemas/MySchema")
-              class LocalReference {
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
+                                @ApiModel(reference = "#/schemas/MySchema")
+                                class LocalReference {
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
 
-              @Schema(ref = "#/schemas/MySchema")
-              class LocalReference {
-              }
-              """
-          )
+                                @Schema(ref = "#/schemas/MySchema")
+                                class LocalReference {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shouldMigrateClassReferenceToImplementation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import io.swagger.annotations.ApiModel;
+                //language=java
+                java(
+                        """
+                                import io.swagger.annotations.ApiModel;
 
-              @ApiModel(reference = "String")
-              class Example {
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Schema;
+                                @ApiModel(reference = "String")
+                                class Example {
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Schema;
 
-              @Schema(implementation = String.class)
-              class Example {
-              }
-              """
-          )
+                                @Schema(implementation = String.class)
+                                class Example {
+                                }
+                                """
+                )
         );
     }
 }

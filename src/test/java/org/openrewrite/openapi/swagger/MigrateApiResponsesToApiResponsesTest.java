@@ -28,20 +28,20 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.openapi.swagger.MigrateApiResponsesToApiResponses")
-          .parser(parser("swagger-annotations-1"))
-          .afterParser(parser("swagger-annotations-2"));
+                .parser(parser("swagger-annotations-1"))
+                .afterParser(parser("swagger-annotations-2"));
     }
 
     private static JavaParser.Builder<?, ?> parser(String... classpath) {
         return JavaParser.fromJavaVersion()
-          .classpathFromResources(new InMemoryExecutionContext(), classpath)
-          .dependsOn(
-            """
-              package org.springframework.http;
-              public class ResponseEntity<T> {}
-              """,
-            "class User {}"
-          );
+                .classpathFromResources(new InMemoryExecutionContext(), classpath)
+                .dependsOn(
+                        """
+                                package org.springframework.http;
+                                public class ResponseEntity<T> {}
+                                """,
+                        "class User {}"
+                );
     }
 
     @DocumentExample
@@ -49,28 +49,28 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseCodesToStrings() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", response = User.class)
-                  ResponseEntity<User> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", response = User.class)
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
@@ -78,29 +78,29 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseListContainers() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", responseContainer = "List", response = User.class)
-                  ResponseEntity<User> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.ArraySchema;
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", responseContainer = "List", response = User.class)
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.ArraySchema;
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", array = @ArraySchema(uniqueItems = false, schema = @Schema(implementation = User.class))))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", array = @ArraySchema(uniqueItems = false, schema = @Schema(implementation = User.class))))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
@@ -108,29 +108,29 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseSetContainers() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", response = User.class, responseContainer = "Set")
-                  ResponseEntity<User> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.ArraySchema;
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", response = User.class, responseContainer = "Set")
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.ArraySchema;
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", array = @ArraySchema(uniqueItems = true, schema = @Schema(implementation = User.class))))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", array = @ArraySchema(uniqueItems = true, schema = @Schema(implementation = User.class))))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
@@ -138,26 +138,26 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseContainerWithoutResponse() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", responseContainer = "List")
-                  ResponseEntity<Void> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", responseContainer = "List")
+                                    ResponseEntity<Void> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK")
-                  ResponseEntity<Void> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK")
+                                    ResponseEntity<Void> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
@@ -165,49 +165,49 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseMapContainers() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", responseContainer = "Map", response = User.class)
-                  ResponseEntity<User> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", responseContainer = "Map", response = User.class)
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", additionalPropertiesSchema = User.class)))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", additionalPropertiesSchema = User.class)))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void noChangeOnAlreadyConverted() {
         rewriteRun(
-          spec -> spec.parser(parser("swagger-annotations-2")),
-          //language=java
-          java(
-            """
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                spec -> spec.parser(parser("swagger-annotations-2")),
+                //language=java
+                java(
+                        """
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
@@ -215,30 +215,30 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseHeadersToHeaders() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import io.swagger.annotations.ResponseHeader;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import io.swagger.annotations.ResponseHeader;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", response = User.class, responseHeaders = @ResponseHeader(name = "Bar", description = "the Bar header", response=java.lang.String.class ))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.headers.Header;
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", response = User.class, responseHeaders = @ResponseHeader(name = "Bar", description = "the Bar header", response=java.lang.String.class ))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.headers.Header;
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)), headers = @Header(name = "Bar", description = "the Bar header", schema = @Schema(implementation = java.lang.String.class)))
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)), headers = @Header(name = "Bar", description = "the Bar header", schema = @Schema(implementation = java.lang.String.class)))
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 
@@ -246,30 +246,30 @@ class MigrateApiResponsesToApiResponsesTest implements RewriteTest {
     void convertApiResponseMultipleHeadersToHeaders() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import io.swagger.annotations.ApiResponse;
-              import io.swagger.annotations.ResponseHeader;
-              import org.springframework.http.ResponseEntity;
+                java(
+                        """
+                                import io.swagger.annotations.ApiResponse;
+                                import io.swagger.annotations.ResponseHeader;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(code = 200, message = "OK", response = User.class, responseHeaders = {@ResponseHeader(name = "Bar", description = "the Bar header", response=java.lang.String.class ), @ResponseHeader(name = "Foo", response=java.lang.String.class )})
-                  ResponseEntity<User> method() { return null; }
-              }
-              """,
-            """
-              import io.swagger.v3.oas.annotations.headers.Header;
-              import io.swagger.v3.oas.annotations.media.Content;
-              import io.swagger.v3.oas.annotations.media.Schema;
-              import io.swagger.v3.oas.annotations.responses.ApiResponse;
-              import org.springframework.http.ResponseEntity;
+                                class A {
+                                    @ApiResponse(code = 200, message = "OK", response = User.class, responseHeaders = {@ResponseHeader(name = "Bar", description = "the Bar header", response=java.lang.String.class ), @ResponseHeader(name = "Foo", response=java.lang.String.class )})
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """,
+                        """
+                                import io.swagger.v3.oas.annotations.headers.Header;
+                                import io.swagger.v3.oas.annotations.media.Content;
+                                import io.swagger.v3.oas.annotations.media.Schema;
+                                import io.swagger.v3.oas.annotations.responses.ApiResponse;
+                                import org.springframework.http.ResponseEntity;
 
-              class A {
-                  @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)), headers = {@Header(name = "Bar", description = "the Bar header", schema = @Schema(implementation = java.lang.String.class)), @Header(name = "Foo", schema = @Schema(implementation = java.lang.String.class))})
-                  ResponseEntity<User> method() { return null; }
-              }
-              """
-          )
+                                class A {
+                                    @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class)), headers = {@Header(name = "Bar", description = "the Bar header", schema = @Schema(implementation = java.lang.String.class)), @Header(name = "Foo", schema = @Schema(implementation = java.lang.String.class))})
+                                    ResponseEntity<User> method() { return null; }
+                                }
+                                """
+                )
         );
     }
 }

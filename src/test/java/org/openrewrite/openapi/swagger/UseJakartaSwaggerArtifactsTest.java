@@ -33,38 +33,38 @@ class UseJakartaSwaggerArtifactsTest implements RewriteTest {
     @Test
     void renamesSwaggerCore2ToJakarta() {
         rewriteRun(
-          pomXml(
-            pom("swagger-annotations", "2.2.20"),
-            pom("swagger-annotations-jakarta", "2.2.20")
-          )
+                pomXml(
+                        pom("swagger-annotations", "2.2.20"),
+                        pom("swagger-annotations-jakarta", "2.2.20")
+                )
         );
     }
 
     @Test
     void leavesSwaggerCore3Unchanged() {
         rewriteRun(
-          pomXml(
-            pom("swagger-annotations", "3.0.0")
-          )
+                pomXml(
+                        pom("swagger-annotations", "3.0.0")
+                )
         );
     }
 
     private static String pom(String artifactId, String version) {
         //language=xml
         return """
-          <project>
-              <modelVersion>4.0.0</modelVersion>
-              <groupId>com.example</groupId>
-              <artifactId>example</artifactId>
-              <version>1.0.0</version>
-              <dependencies>
-                  <dependency>
-                      <groupId>io.swagger.core.v3</groupId>
-                      <artifactId>%s</artifactId>
-                      <version>%s</version>
-                  </dependency>
-              </dependencies>
-          </project>
-          """.formatted(artifactId, version);
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>com.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>io.swagger.core.v3</groupId>
+                            <artifactId>%s</artifactId>
+                            <version>%s</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """.formatted(artifactId, version);
     }
 }
