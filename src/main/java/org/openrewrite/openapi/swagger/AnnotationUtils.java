@@ -45,7 +45,7 @@ class AnnotationUtils {
         for (Expression expression : annotation.getArguments()) {
             if (expression instanceof J.Assignment) {
                 J.Assignment a = (J.Assignment) expression;
-                map.put( ((J.Identifier) a.getVariable()).getSimpleName(), extractor.apply(a));
+                map.put(((J.Identifier) a.getVariable()).getSimpleName(), extractor.apply(a));
             }
         }
         return map;
